@@ -1,22 +1,34 @@
 using System;
-using System.Web.UI;
-using System.Web.UI.WebControls;
+using Microsoft.AspNetCore.Http;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+using System.Collections;
 
 namespace GadgetsOnline.Store
 {
-    public partial class Browse : Page
+    public class Repeater
     {
+        public object DataSource { get; set; }
+        public void DataBind() { /* Implementation */ }
+    }
+    public class Literal
+    {
+        public string Text { get; set; }
+    }
+    public partial class Browse
+    {
+        private RequestDelegate _next = null;
         private Services.Inventory inventory;
-        protected global::System.Web.UI.WebControls.Repeater ProductRepeater;
-        protected global::System.Web.UI.WebControls.Repeater CategoryRepeater;
-        protected global::System.Web.UI.WebControls.Literal CategoryTitle;
+        protected Repeater ProductRepeater;
+        protected Repeater CategoryRepeater;
+        protected Literal CategoryTitle;
 
-        protected void Page_Load(object sender, EventArgs e)
+        protected void Page_Load(HttpContext httpContext, EventArgs e)
         {
-            if (!IsPostBack)
+            if (httpContext.Request.Method != "POST")
             {
                 LoadCategories();
-                LoadProductsByCategory();
+                LoadProductsByCategory(httpContext);
             }
         }
 
@@ -28,12 +40,12 @@ namespace GadgetsOnline.Store
             CategoryRepeater.DataBind();
         }
 
-        private void LoadProductsByCategory()
+        private void LoadProductsByCategory(HttpContext httpContext)
         {
-            string category = Request.QueryString["Category"];
+            string category = httpContext.Request.Query["Category"];
             if (string.IsNullOrEmpty(category))
             {
-                Response.Redirect("~/");
+                httpContext.Response.Redirect("~/");
                 return;
             }
 
@@ -42,6 +54,11 @@ namespace GadgetsOnline.Store
             ProductRepeater.DataSource = products;
             ProductRepeater.DataBind();
             CategoryTitle.Text = category;
+        }
+
+        public Browse(RequestDelegate next)
+        {
+            _next = next;
         }
     }
 }

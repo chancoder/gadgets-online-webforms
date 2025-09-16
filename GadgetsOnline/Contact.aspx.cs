@@ -1,19 +1,28 @@
 using System;
-using System.Web.UI;
-using System.Web.UI.WebControls;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.SystemWebAdapters;
+using System.Threading.Tasks;
+using Microsoft.AspNetCore.Mvc;
+
 
 namespace GadgetsOnline
 {
-    public partial class Contact : Page
+    public partial class Contact : Controller
     {
-        protected global::System.Web.UI.WebControls.Literal MessageLiteral;
+        RequestDelegate _next = null;
+        protected string MessageLiteral;
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (!IsPostBack)
+            if (Request.Method != "POST")
             {
-                MessageLiteral.Text = "Your contact page.";
+                MessageLiteral = "Your contact page.";
             }
+        }
+
+        public Contact(RequestDelegate next)
+        {
+            _next = next;
         }
     }
 }

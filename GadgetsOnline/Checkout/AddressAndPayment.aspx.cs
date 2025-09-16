@@ -1,27 +1,27 @@
 using System;
 using System.Text.RegularExpressions;
-using System.Web;
-using System.Web.UI;
-using System.Web.UI.WebControls;
+using Microsoft.AspNetCore.Http;
 using GadgetsOnline.Models;
 using GadgetsOnline.Services;
 
+using System.Threading.Tasks;
+
+
 namespace GadgetsOnline.Checkout
 {
-    public partial class AddressAndPayment : Page
-    {
-        private Services.Inventory inventory;
-        protected global::System.Web.UI.WebControls.Repeater CategoryRepeater;
-        protected global::System.Web.UI.WebControls.TextBox FirstName;
-        protected global::System.Web.UI.WebControls.TextBox LastName;
-        protected global::System.Web.UI.WebControls.TextBox Address;
-        protected global::System.Web.UI.WebControls.TextBox City;
-        protected global::System.Web.UI.WebControls.TextBox State;
-        protected global::System.Web.UI.WebControls.TextBox PostalCode;
-        protected global::System.Web.UI.WebControls.TextBox Country;
-        protected global::System.Web.UI.WebControls.TextBox Phone;
-        protected global::System.Web.UI.WebControls.TextBox Email;
-        protected global::System.Web.UI.WebControls.Label ErrorMessage;
+    public partial class AddressAndPayment     {
+RequestDelegate _next = null;        private Services.Inventory inventory;
+        // ASP.NET Core doesn't use WebControls, these will be replaced with form fields
+        public string FirstName { get; set; }
+        public string LastName { get; set; }
+        public string Address { get; set; }
+        public string City { get; set; }
+        public string State { get; set; }
+        public string PostalCode { get; set; }
+        public string Country { get; set; }
+        public string Phone { get; set; }
+        public string Email { get; set; }
+        public string ErrorMessage { get; set; }
 
         private OrderProcessing orderProcessing;
         private OrderProcessing GetOrderProcess()
@@ -33,82 +33,76 @@ namespace GadgetsOnline.Checkout
             return this.orderProcessing;
         }
 
-        protected void Page_Load(object sender, EventArgs e)
+        public async Task InvokeAsync(HttpContext context)
         {
-            if (!IsPostBack)
-            {
-                LoadCategories();
-            }
-        }
-
-        private void LoadCategories()
-        {
+            // Load categories logic will be handled differently in ASP.NET Core
             inventory = new Services.Inventory();
             var categories = inventory.GetAllCategories();
-            CategoryRepeater.DataSource = categories;
-            CategoryRepeater.DataBind();
+            // Here we would set the categories to be used in the view
+
+            await _next(context);
         }
 
         private bool ValidateForm()
         {
-            if (string.IsNullOrWhiteSpace(FirstName.Text))
+            if (string.IsNullOrWhiteSpace(FirstName))
             {
-                ErrorMessage.Text = "First Name is required.";
+                ErrorMessage = "First Name is required.";
                 return false;
             }
-            if (string.IsNullOrWhiteSpace(LastName.Text))
+            if (string.IsNullOrWhiteSpace(LastName))
             {
-                ErrorMessage.Text = "Last Name is required.";
+                ErrorMessage = "Last Name is required.";
                 return false;
             }
-            if (string.IsNullOrWhiteSpace(Address.Text))
+            if (string.IsNullOrWhiteSpace(Address))
             {
-                ErrorMessage.Text = "Address is required.";
+                ErrorMessage = "Address is required.";
                 return false;
             }
-            if (string.IsNullOrWhiteSpace(City.Text))
+            if (string.IsNullOrWhiteSpace(City))
             {
-                ErrorMessage.Text = "City is required.";
+                ErrorMessage = "City is required.";
                 return false;
             }
-            if (string.IsNullOrWhiteSpace(State.Text))
+            if (string.IsNullOrWhiteSpace(State))
             {
-                ErrorMessage.Text = "State is required.";
+                ErrorMessage = "State is required.";
                 return false;
             }
-            if (string.IsNullOrWhiteSpace(PostalCode.Text))
+            if (string.IsNullOrWhiteSpace(PostalCode))
             {
-                ErrorMessage.Text = "Postal Code is required.";
+                ErrorMessage = "Postal Code is required.";
                 return false;
             }
-            if (string.IsNullOrWhiteSpace(Country.Text))
+            if (string.IsNullOrWhiteSpace(Country))
             {
-                ErrorMessage.Text = "Country is required.";
+                ErrorMessage = "Country is required.";
                 return false;
             }
-            if (string.IsNullOrWhiteSpace(Phone.Text))
+            if (string.IsNullOrWhiteSpace(Phone))
             {
-                ErrorMessage.Text = "Phone is required.";
+                ErrorMessage = "Phone is required.";
                 return false;
             }
-            if (string.IsNullOrWhiteSpace(Email.Text))
+            if (string.IsNullOrWhiteSpace(Email))
             {
-                ErrorMessage.Text = "Email is required.";
+                ErrorMessage = "Email is required.";
                 return false;
             }
 
             // Validate email format
             string emailPattern = @"^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,4}$";
-            if (!Regex.IsMatch(Email.Text, emailPattern))
+            if (!Regex.IsMatch(Email, emailPattern))
             {
-                ErrorMessage.Text = "Email is not valid.";
+                ErrorMessage = "Email is not valid.";
                 return false;
             }
 
             return true;
         }
 
-        protected void SubmitOrder_Click(object sender, EventArgs e)
+        public async Task ProcessOrder(HttpContext context)
         {
             if (ValidateForm())
             {
@@ -116,27 +110,31 @@ namespace GadgetsOnline.Checkout
                 {
                     var order = new Order
                     {
-                        FirstName = FirstName.Text.Trim(),
-                        LastName = LastName.Text.Trim(),
-                        Address = Address.Text.Trim(),
-                        City = City.Text.Trim(),
-                        State = State.Text.Trim(),
-                        PostalCode = PostalCode.Text.Trim(),
-                        Country = Country.Text.Trim(),
-                        Phone = Phone.Text.Trim(),
-                        Email = Email.Text.Trim(),
+                        FirstName = FirstName?.Trim(),
+                        LastName = LastName?.Trim(),
+                        Address = Address?.Trim(),
+                        City = City?.Trim(),
+                        State = State?.Trim(),
+                        PostalCode = PostalCode?.Trim(),
+                        Country = Country?.Trim(),
+                        Phone = Phone?.Trim(),
+                        Email = Email?.Trim(),
                         Username = "Anonymous",
                         OrderDate = DateTime.Now
                     };
 
-                    bool result = GetOrderProcess().ProcessOrder(order, new HttpContextWrapper(Context));
-                    Response.Redirect($"~/Checkout/Complete.aspx?id={order.OrderId}");
+                    bool result = GetOrderProcess().ProcessOrder(order, context);
+                    context.Response.Redirect($"/Checkout/Complete?id={order.OrderId}");
                 }
                 catch (Exception ex)
                 {
-                    ErrorMessage.Text = "An error occurred while processing your order. Please try again.";
+                    ErrorMessage = "An error occurred while processing your order. Please try again.";
                 }
             }
+        }
+        public AddressAndPayment(RequestDelegate next)
+        {
+            _next = next;
         }
     }
 }

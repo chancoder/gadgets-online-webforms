@@ -1,22 +1,32 @@
 using System;
-using System.Web.UI;
-using System.Web.UI.WebControls;
 using GadgetsOnline.Services;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using System.Threading.Tasks;
+
 
 namespace GadgetsOnline.Checkout
 {
-    public partial class Complete : Page
+    public partial class Complete
     {
+        private RequestDelegate _next = null;
         private Services.Inventory inventory;
-        protected global::System.Web.UI.WebControls.Repeater CategoryRepeater;
-        protected global::System.Web.UI.WebControls.Literal OrderId;
 
-        protected void Page_Load(object sender, EventArgs e)
+        // Using regular properties instead of WebForms controls
+        public object CategoryRepeater { get; set; }
+        public string OrderId { get; set; }
+
+        public Complete(RequestDelegate next)
         {
-            if (!IsPostBack)
+            _next = next;
+        }
+
+        protected void Page_Load(HttpContext httpContext, EventArgs e)
+        {
+            if (httpContext.Request.Method != "POST")
             {
                 LoadCategories();
-                LoadOrderId();
+                LoadOrderId(httpContext);
             }
         }
 
@@ -24,16 +34,15 @@ namespace GadgetsOnline.Checkout
         {
             inventory = new Services.Inventory();
             var categories = inventory.GetAllCategories();
-            CategoryRepeater.DataSource = categories;
-            CategoryRepeater.DataBind();
+            CategoryRepeater = categories;
         }
 
-        private void LoadOrderId()
+        private void LoadOrderId(HttpContext httpContext)
         {
-            string idStr = Request.QueryString["id"];
+            string idStr = httpContext.Request.Query["id"];
             if (!string.IsNullOrEmpty(idStr) && int.TryParse(idStr, out int id))
             {
-                OrderId.Text = id.ToString();
+                OrderId = id.ToString();
             }
         }
     }

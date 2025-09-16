@@ -1,22 +1,30 @@
 using System;
-using System.Web;
-using System.Web.UI;
-using System.Web.UI.WebControls;
+using Microsoft.AspNetCore.Http;
 using GadgetsOnline.Services;
+using System.Threading.Tasks;
+using System.Web;
+using Microsoft.AspNetCore.Http.Extensions;
+using HttpContext = Microsoft.AspNetCore.Http.HttpContext;
+using System.Net;
+using System.Collections.Generic;
+
 
 namespace GadgetsOnline.CartPages
 {
-    public partial class ShoppingCartPage : Page
-    {
+    public partial class ShoppingCartPage     {
+        RequestDelegate _next = null;
+        private HttpContext _httpContext;
         private Services.Inventory inventory;
-        protected global::System.Web.UI.WebControls.Repeater CategoryRepeater;
-        protected global::System.Web.UI.WebControls.GridView CartGrid;
-        protected global::System.Web.UI.WebControls.Label CartTotalLabel;
-        protected global::System.Web.UI.WebControls.Label UpdateMessage;
+
+        // Properties to replace WebForms controls
+        public IEnumerable<object> Categories { get; set; }
+        public IEnumerable<object> CartItems { get; set; }
+        public string CartTotal { get; set; }
+        public string UpdateMessageText { get; set; }
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (!IsPostBack)
+            if (_httpContext.Request.Method != "POST")
             {
                 LoadCategories();
                 LoadCart();
@@ -27,34 +35,40 @@ namespace GadgetsOnline.CartPages
         {
             inventory = new Services.Inventory();
             var categories = inventory.GetAllCategories();
-            CategoryRepeater.DataSource = categories;
-            CategoryRepeater.DataBind();
+            Categories = categories;
+            // No need for DataBind() in ASP.NET Core
         }
 
         private void LoadCart()
         {
-            var cart = Services.ShoppingCart.GetCart(new HttpContextWrapper(Context));
-            CartGrid.DataSource = cart.GetCartItems();
-            CartGrid.DataBind();
-            CartTotalLabel.Text = cart.GetTotal().ToString("C");
+            var cart = Services.ShoppingCart.GetCart(_httpContext);
+            CartItems = cart.GetCartItems();
+            CartTotal = cart.GetTotal().ToString("C");
         }
 
-        protected void CartGrid_RowCommand(object sender, GridViewCommandEventArgs e)
-        {
-            if (e.CommandName == "Remove")
-            {
-                int productId = Convert.ToInt32(e.CommandArgument);
-                var cart = Services.ShoppingCart.GetCart(new HttpContextWrapper(Context));
+protected void CartGrid_RowCommand(object sender, EventArgs e)
+{
+    var commandEventArgs = e as dynamic;
+    if (commandEventArgs != null && commandEventArgs.CommandName == "Remove")
+    {
+        int productId = Convert.ToInt32(commandEventArgs.CommandArgument);
+        var cart = Services.ShoppingCart.GetCart(_httpContext);
                 int itemCount = cart.RemoveFromCart(productId);
 
                 inventory = new Services.Inventory();
                 string productName = inventory.GetProductNameById(productId);
 
-                UpdateMessage.Text = Server.HtmlEncode(productName) + " has been removed from your shopping cart.";
+                UpdateMessageText = WebUtility.HtmlEncode(productName) + " has been removed from your shopping cart.";
 
                 // Refresh the cart
                 LoadCart();
             }
+        }
+
+        public ShoppingCartPage(RequestDelegate next, IHttpContextAccessor httpContextAccessor)
+        {
+            _next = next;
+            _httpContext = httpContextAccessor.HttpContext;
         }
     }
 }

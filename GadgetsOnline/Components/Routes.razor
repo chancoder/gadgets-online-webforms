@@ -1,0 +1,33 @@
+@using Microsoft.AspNetCore.Components
+@using Microsoft.AspNetCore.Components.Routing
+@using GadgetsOnline
+@using Microsoft.AspNetCore.Components.Web
+@using GadgetsOnline.Components.Layouts
+@using GadgetsOnline.Shared
+
+<Router AppAssembly="@typeof(Program).Assembly">
+    <Found Context="routeData">
+        <RouteView RouteData="@routeData" DefaultLayout="@GetDefaultLayout(routeData)" />
+        <FocusOnNavigate RouteData="@routeData" Selector="h1" />
+    </Found>
+    <NotFound>
+        <PageTitle>Not found</PageTitle>
+        <LayoutView Layout="@typeof(MainLayout)">
+            <p role="alert">Sorry, there's nothing at this address.</p>
+        </LayoutView>
+    </NotFound>
+</Router>
+
+@code {
+    private Type GetDefaultLayout(RouteData routeData) => GetLayoutType(routeData);
+
+    private Type GetLayoutType(RouteData routeData)
+    {
+        // Logic to determine which layout to use
+        if (routeData?.PageType?.Name?.StartsWith("Admin") == true)
+            return typeof(AdminLayout);
+        if (routeData?.PageType?.Name?.StartsWith("User") == true)
+            return typeof(UserLayout);
+        return typeof(MainLayout);
+    }
+}

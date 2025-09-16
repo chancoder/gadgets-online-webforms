@@ -1,19 +1,25 @@
 using System;
 using System.Collections.Generic;
-using System.Web.UI;
-using System.Web.UI.WebControls;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.AspNetCore.Mvc.RazorPages;
+
+using System.Threading.Tasks;
+
 
 namespace GadgetsOnline
 {
-    public partial class Default : Page
+    public partial class Default
     {
+        private RequestDelegate _next = null;
         private Services.Inventory inventory;
-        protected global::System.Web.UI.WebControls.Repeater ProductRepeater;
-        protected global::System.Web.UI.WebControls.Repeater CategoryRepeater;
+        protected IEnumerable<dynamic> ProductRepeater { get; set; }
+        protected IEnumerable<dynamic> CategoryRepeater { get; set; }
+        protected HttpContext HttpContext { get; set; }
 
         protected void Page_Load(object sender, EventArgs e)
         {
-            if (!IsPostBack)
+            if (HttpContext != null && HttpContext.Request.Method != "POST")
             {
                 LoadBestSellers();
                 LoadCategories();
@@ -23,17 +29,18 @@ namespace GadgetsOnline
         private void LoadBestSellers()
         {
             inventory = new Services.Inventory();
-            var products = inventory.GetBestSellers(6);
-            ProductRepeater.DataSource = products;
-            ProductRepeater.DataBind();
+            ProductRepeater = inventory.GetBestSellers(6);
         }
 
         private void LoadCategories()
         {
             inventory = new Services.Inventory();
-            var categories = inventory.GetAllCategories();
-            CategoryRepeater.DataSource = categories;
-            CategoryRepeater.DataBind();
+            CategoryRepeater = inventory.GetAllCategories();
+        }
+
+        public Default(RequestDelegate next)
+        {
+            _next = next;
         }
     }
 }
